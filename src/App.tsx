@@ -6,6 +6,23 @@ const PlayerHome = lazy(() => import("./pages/PlayerHome"));
 const RoomPage = lazy(() => import("./pages/RoomPage"));
 
 export default function App() {
+  if (
+    !import.meta.env.VITE_SUPABASE_URL ||
+    !import.meta.env.VITE_SUPABASE_ANON_KEY
+  ) {
+    return (
+      <main className="config-error-page">
+        <p className="home-kicker">SETUP REQUIRED</p>
+        <h1>接続設定がありません</h1>
+        <p>
+          VercelのProject Settings → Environment Variablesに
+          <code>VITE_SUPABASE_URL</code> と
+          <code>VITE_SUPABASE_ANON_KEY</code> を登録し、再デプロイしてください。
+        </p>
+      </main>
+    );
+  }
+
   return (
     <HashRouter>
       <Suspense

@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ensureAnonymousSession, supabase } from "../lib/supabase";
+import {
+  ensureAnonymousSession,
+  getAnonymousSessionErrorMessage,
+  supabase,
+} from "../lib/supabase";
 
 const NAME_KEY = "sanrentan.playerName";
 const ROOM_KEY = "sanrentan.lastRoomCode";
@@ -31,9 +35,8 @@ export default function PlayerHome() {
       .then((session) => {
         if (active && session) setUserId(session.user.id);
       })
-      .catch(() => {
-        if (active)
-          setMessage("接続できません。Supabaseの環境設定を確認してください。");
+      .catch((error: unknown) => {
+        if (active) setMessage(getAnonymousSessionErrorMessage(error));
       });
     return () => {
       active = false;

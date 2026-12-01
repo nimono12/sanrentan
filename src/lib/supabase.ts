@@ -12,6 +12,20 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
 
+export function getAnonymousSessionErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  if (
+    message.includes("anonymous") &&
+    (message.includes("disabled") || message.includes("not enabled"))
+  ) {
+    return "Supabaseで匿名サインインが無効です。Authentication → Sign In / Providers で Anonymous Sign-Ins を有効にしてください。";
+  }
+  if (message.includes("failed to fetch") || message.includes("network")) {
+    return "Supabaseに接続できません。ネットワークとVercelの環境変数を確認してください。";
+  }
+  return "Supabase認証に失敗しました。Authenticationの設定と環境変数を確認してください。";
+}
+
 export async function ensureAnonymousSession() {
   const { data: sessionData, error: sessionError } =
     await supabase.auth.getSession();

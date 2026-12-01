@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useParams } from "react-router-dom";
-import { ensureAnonymousSession, supabase } from "../lib/supabase";
+import {
+  ensureAnonymousSession,
+  getAnonymousSessionErrorMessage,
+  supabase,
+} from "../lib/supabase";
 import type { Tables } from "../lib/database.types";
 import {
   getGamePhase,
@@ -38,6 +48,7 @@ export default function RoomPage() {
   const [topics, setTopics] = useState<Odai[]>([]);
   const [authLoading, setAuthLoading] = useState(true);
   const [roomLoading, setRoomLoading] = useState(true);
+  const hasLoadedRoom = useRef(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [pageMessage, setPageMessage] = useState("");
   const [actionMessage, setActionMessage] = useState("");
@@ -53,11 +64,9 @@ export default function RoomPage() {
       .then((session) => {
         if (active && session) setUserId(session.user.id);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (active) {
-          setPageMessage(
-            "接続できません。Supabaseの環境設定を確認してください。",
-          );
+          setPageMessage(getAnonymousSessionErrorMessage(error));
           setAuthLoading(false);
           setRoomLoading(false);
         }
@@ -72,7 +81,7 @@ export default function RoomPage() {
 
   const loadRoom = useCallback(async () => {
     if (!userId || roomCode.length !== 4) return;
-    setRoomLoading(true);
+    if (!hasLoadedRoom.current) setRoomLoading(true);
     const { data: roomData, error: roomError } = await supabase
       .from("rooms")
       .select("*")
@@ -126,6 +135,7 @@ export default function RoomPage() {
     setFlags(flagsResult.data ?? []);
     setPicks((picksResult.data ?? []) as GamePick[]);
     setPageMessage("");
+    hasLoadedRoom.current = true;
     setRoomLoading(false);
   }, [roomCode, userId]);
 

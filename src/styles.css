@@ -61,6 +61,41 @@ input:focus-visible {
   color: #22624f;
 }
 
+.config-error-page {
+  display: grid;
+  min-height: 100vh;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: #506257;
+  background: #e9eee8;
+  text-align: center;
+}
+
+.config-error-page .home-kicker,
+.config-error-page h1,
+.config-error-page p {
+  margin: 0;
+}
+
+.config-error-page h1 {
+  color: #193c32;
+  font-size: 1.65rem;
+}
+
+.config-error-page p:last-child {
+  max-width: 520px;
+  line-height: 1.8;
+}
+
+.config-error-page code {
+  display: inline-block;
+  margin: 0 4px;
+  color: #984b35;
+  font-size: 0.9em;
+}
+
 .admin-page {
   min-height: 100vh;
   background: #f3f5f0;

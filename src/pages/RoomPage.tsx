@@ -20,6 +20,7 @@ import {
   type PlayerRow,
   type RoundRow,
 } from "../lib/game";
+import { isLobbyExpired, LOBBY_TIMEOUT_MS } from "../lib/roomLifecycle";
 
 type Room = Tables<"rooms">;
 type PickFlag = Tables<"pick_flags">;
@@ -101,6 +102,15 @@ export default function RoomPage() {
       return;
     }
 
+    if (isLobbyExpired(roomData.status, roomData.created_at)) {
+      setRoom(null);
+      setPageMessage(
+        "この待合室は開設から30分が経過したため、自動的に終了しました。",
+      );
+      setRoomLoading(false);
+      return;
+    }
+
     const [playersResult, roundsResult, flagsResult] = await Promise.all([
       supabase
         .from("players")
@@ -149,6 +159,17 @@ export default function RoomPage() {
     }
     if (userId) void loadRoom();
   }, [loadRoom, roomCode, userId]);
+
+  useEffect(() => {
+    if (!room || room.status !== "lobby") return;
+    const expiresIn =
+      Date.parse(room.created_at) + LOBBY_TIMEOUT_MS - Date.now();
+    const timer = window.setTimeout(
+      () => void loadRoom(),
+      Math.max(0, expiresIn) + 50,
+    );
+    return () => window.clearTimeout(timer);
+  }, [loadRoom, room?.created_at, room?.status]);
 
   useEffect(() => {
     if (!room?.id) return;
@@ -284,6 +305,11 @@ export default function RoomPage() {
   async function handleJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!room || !userId) return;
+    if (isLobbyExpired(room.status, room.created_at)) {
+      setActionMessage("この待合室は開設から30分が経過し、参加できません。");
+      await loadRoom();
+      return;
+    }
     const name = joinName.trim();
     if (!name) {
       setActionMessage("プレイヤー名を入力してください。");
@@ -311,6 +337,11 @@ export default function RoomPage() {
 
   async function startGame() {
     if (!room || !isHost || players.length < 2) return;
+    if (isLobbyExpired(room.status, room.created_at)) {
+      setActionMessage("この待合室は開設から30分が経過したため、開始できません。");
+      await loadRoom();
+      return;
+    }
     setActionBusy(true);
     setActionMessage("");
     const { data, error } = await supabase

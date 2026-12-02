@@ -1040,9 +1040,10 @@ input:focus-visible {
 .open-room-join {
   display: flex;
   min-height: 40px;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 1px;
   color: #fff;
   background: #b64e36;
   border-radius: 4px;
@@ -1052,6 +1053,13 @@ input:focus-visible {
 
 .open-room-join span {
   font-size: 1rem;
+}
+
+.open-room-join .open-room-expiry {
+  color: #ffe2b7;
+  font-size: 0.58rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .room-loading,

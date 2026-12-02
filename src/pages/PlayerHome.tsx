@@ -6,11 +6,19 @@ import {
   getAnonymousSessionErrorMessage,
   supabase,
 } from "../lib/supabase";
+import {
+  getLobbyMinutesRemaining,
+  isLobbyExpired,
+  LOBBY_TIMEOUT_MS,
+} from "../lib/roomLifecycle";
 
 const NAME_KEY = "sanrentan.playerName";
 const ROOM_KEY = "sanrentan.lastRoomCode";
 
-type OpenRoom = Pick<Tables<"rooms">, "id" | "code" | "host_user_id"> & {
+type OpenRoom = Pick<
+  Tables<"rooms">,
+  "id" | "code" | "host_user_id" | "created_at"
+> & {
   hostName: string;
   playerCount: number;
 };
@@ -31,6 +39,7 @@ export default function PlayerHome() {
   const [openRooms, setOpenRooms] = useState<OpenRoom[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [joiningRoomCode, setJoiningRoomCode] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
   const lastRoomCode = localStorage.getItem(ROOM_KEY);
 
   useEffect(() => {
@@ -52,13 +61,19 @@ export default function PlayerHome() {
     };
   }, []);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const loadOpenRooms = useCallback(async () => {
     if (!userId) return;
     setRoomsLoading(true);
     const { data: rooms, error: roomsError } = await supabase
       .from("rooms")
-      .select("id, code, host_user_id")
+      .select("id, code, host_user_id, created_at")
       .eq("status", "lobby")
+      .gt("created_at", new Date(Date.now() - LOBBY_TIMEOUT_MS).toISOString())
       .order("created_at", { ascending: false });
 
     if (roomsError) {
@@ -76,7 +91,10 @@ export default function PlayerHome() {
     const { data: players, error: playersError } = await supabase
       .from("players")
       .select("room_id, user_id, name")
-      .in("room_id", rooms.map((room) => room.id));
+      .in(
+        "room_id",
+        rooms.map((room) => room.id),
+      );
 
     if (playersError) {
       setOpenRooms([]);
@@ -200,13 +218,19 @@ export default function PlayerHome() {
   function joinOpenRoom(roomCode: string) {
     if (!rememberName()) return;
     if (!userId) {
-      setMessage("接続を準備しています。少し待ってからもう一度お試しください。");
+      setMessage(
+        "接続を準備しています。少し待ってからもう一度お試しください。",
+      );
       return;
     }
     setJoiningRoomCode(roomCode);
     localStorage.setItem(ROOM_KEY, roomCode);
     navigate(`/room/${roomCode}`);
   }
+
+  const visibleOpenRooms = openRooms.filter(
+    (room) => !isLobbyExpired("lobby", room.created_at, now),
+  );
 
   return (
     <main className="home-page">
@@ -310,21 +334,26 @@ export default function PlayerHome() {
           )}
         </section>
       </section>
-      <section className="open-rooms-section" aria-labelledby="open-rooms-title">
+      <section
+        className="open-rooms-section"
+        aria-labelledby="open-rooms-title"
+      >
         <div className="open-rooms-heading">
           <div>
             <p className="home-kicker">OPEN LOBBIES</p>
             <h2 id="open-rooms-title">参加受付中の部屋</h2>
           </div>
-          <span className="open-rooms-total">{openRooms.length} 部屋</span>
+          <span className="open-rooms-total">{visibleOpenRooms.length} 部屋</span>
         </div>
-        {roomsLoading && openRooms.length === 0 ? (
+        {roomsLoading && visibleOpenRooms.length === 0 ? (
           <p className="open-rooms-empty">部屋を確認しています…</p>
-        ) : openRooms.length === 0 ? (
-          <p className="open-rooms-empty">いま開いている部屋はありません。部屋を作って友だちを招待しましょう。</p>
+        ) : visibleOpenRooms.length === 0 ? (
+          <p className="open-rooms-empty">
+            いま開いている部屋はありません。部屋を作って友だちを招待しましょう。
+          </p>
         ) : (
           <div className="open-room-list">
-            {openRooms.map((openRoom) => (
+            {visibleOpenRooms.map((openRoom) => (
               <button
                 className="open-room-row"
                 type="button"
@@ -332,13 +361,32 @@ export default function PlayerHome() {
                 onClick={() => joinOpenRoom(openRoom.code)}
                 disabled={joiningRoomCode === openRoom.code}
               >
-                <span className="open-room-avatar" aria-hidden="true">{openRoom.hostName.slice(0, 1)}</span>
+                <span className="open-room-avatar" aria-hidden="true">
+                  {openRoom.hostName.slice(0, 1)}
+                </span>
                 <span className="open-room-details">
                   <strong>{openRoom.hostName}さんが部屋を開いています</strong>
-                  <small>合言葉 {openRoom.code}</small>
+                  <small>
+                    合言葉 {openRoom.code} ・ 開設{" "}
+                    {new Date(openRoom.created_at).toLocaleString("ja-JP", {
+                      month: "numeric",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </small>
                 </span>
-                <span className="open-room-count">{openRoom.playerCount}<small>人</small></span>
-                <span className="open-room-join">{joiningRoomCode === openRoom.code ? "移動中…" : "参加"}<span aria-hidden="true">→</span></span>
+                <span className="open-room-count">
+                  {openRoom.playerCount}
+                  <small>人</small>
+                </span>
+                <span className="open-room-join">
+                  <small className="open-room-expiry">
+                    あと{getLobbyMinutesRemaining(openRoom.created_at, now)}分
+                  </small>
+                  {joiningRoomCode === openRoom.code ? "移動中…" : "参加"}
+                  <span aria-hidden="true">→</span>
+                </span>
               </button>
             ))}
           </div>

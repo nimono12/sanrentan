@@ -379,13 +379,15 @@ export default function PlayerHome() {
                   </small>
                 </span>
                 <span className="open-room-count">
-                  {openRoom.playerCount}
-                  <small>人</small>
-                </span>
-                <span className="open-room-join">
+                  <span className="open-room-number">
+                    {openRoom.playerCount}
+                    <small>人</small>
+                  </span>
                   <small className="open-room-expiry">
                     あと{getLobbyMinutesRemaining(openRoom.created_at, now)}分
                   </small>
+                </span>
+                <span className="open-room-join">
                   {joiningRoomCode === openRoom.code ? "移動中…" : "参加"}
                   <span aria-hidden="true">→</span>
                 </span>

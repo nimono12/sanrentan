@@ -1023,6 +1023,9 @@ input:focus-visible {
 }
 
 .open-room-count {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
   color: #193c32;
   font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
@@ -1030,20 +1033,32 @@ input:focus-visible {
   text-align: center;
 }
 
-.open-room-count small {
+.open-room-number {
+  display: flex;
+  align-items: baseline;
+}
+
+.open-room-number small {
   margin-left: 2px;
   color: #718077;
   font-size: 0.68rem;
   font-weight: 500;
 }
 
+.open-room-count .open-room-expiry {
+  color: #a44f37;
+  font-size: 0.61rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .open-room-join {
   display: flex;
   min-height: 40px;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 8px;
   color: #fff;
   background: #b64e36;
   border-radius: 4px;
@@ -1053,13 +1068,6 @@ input:focus-visible {
 
 .open-room-join span {
   font-size: 1rem;
-}
-
-.open-room-join .open-room-expiry {
-  color: #ffe2b7;
-  font-size: 0.58rem;
-  font-weight: 600;
-  line-height: 1.2;
 }
 
 .room-loading,

@@ -338,7 +338,9 @@ export default function RoomPage() {
   async function startGame() {
     if (!room || !isHost || players.length < 2) return;
     if (isLobbyExpired(room.status, room.created_at)) {
-      setActionMessage("この待合室は開設から30分が経過したため、開始できません。");
+      setActionMessage(
+        "この待合室は開設から30分が経過したため、開始できません。",
+      );
       await loadRoom();
       return;
     }

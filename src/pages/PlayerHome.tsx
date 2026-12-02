@@ -343,7 +343,9 @@ export default function PlayerHome() {
             <p className="home-kicker">OPEN LOBBIES</p>
             <h2 id="open-rooms-title">参加受付中の部屋</h2>
           </div>
-          <span className="open-rooms-total">{visibleOpenRooms.length} 部屋</span>
+          <span className="open-rooms-total">
+            {visibleOpenRooms.length} 部屋
+          </span>
         </div>
         {roomsLoading && visibleOpenRooms.length === 0 ? (
           <p className="open-rooms-empty">部屋を確認しています…</p>

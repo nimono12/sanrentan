@@ -4,7 +4,7 @@ import { calculateScore, type Ranking } from "./scoring";
 export type GamePhase = "lobby" | "topic" | "picking" | "revealed" | "finished";
 export type PlayerRow = Pick<
   Tables<"players">,
-  "id" | "name" | "seat" | "user_id"
+  "id" | "name" | "seat" | "user_id" | "is_active"
 >;
 export type RoundRow = Pick<
   Tables<"rounds">,
@@ -20,6 +20,10 @@ export type PickRow = Pick<
   Tables<"picks">,
   "round_id" | "player_id" | "ranking"
 >;
+
+export function getActivePlayers(players: readonly PlayerRow[]) {
+  return players.filter((player) => player.is_active);
+}
 
 function toRanking(values: number[]): Ranking | null {
   if (values.length !== 3) return null;
@@ -43,16 +47,24 @@ export function getTopicSetter(
   rounds: readonly RoundRow[],
 ): PlayerRow | null {
   const orderedPlayers = [...players].sort((a, b) => a.seat - b.seat);
-  if (orderedPlayers.length === 0) return null;
+  const activePlayers = orderedPlayers.filter((player) => player.is_active);
+  if (activePlayers.length === 0) return null;
 
   const latestRound = [...rounds].sort((a, b) => b.number - a.number)[0];
-  if (!latestRound) return orderedPlayers[0];
+  if (!latestRound) return activePlayers[0];
 
   const previousSetterIndex = orderedPlayers.findIndex(
     (player) => player.id === latestRound.setter_player_id,
   );
-  if (previousSetterIndex < 0) return orderedPlayers[0];
-  return orderedPlayers[(previousSetterIndex + 1) % orderedPlayers.length];
+  if (previousSetterIndex < 0) return activePlayers[0];
+
+  for (let offset = 1; offset <= orderedPlayers.length; offset += 1) {
+    const candidate =
+      orderedPlayers[(previousSetterIndex + offset) % orderedPlayers.length];
+    if (candidate.is_active) return candidate;
+  }
+
+  return null;
 }
 
 export type ScoreRow = {

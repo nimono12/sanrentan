@@ -13,6 +13,7 @@ import {
 } from "../lib/supabase";
 import type { Tables } from "../lib/database.types";
 import {
+  getActivePlayers,
   getGamePhase,
   getRoundScores,
   getTotalScores,
@@ -51,6 +52,7 @@ export default function RoomPage() {
   const [roomLoading, setRoomLoading] = useState(true);
   const hasLoadedRoom = useRef(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [removingPlayerId, setRemovingPlayerId] = useState<string | null>(null);
   const [pageMessage, setPageMessage] = useState("");
   const [actionMessage, setActionMessage] = useState("");
   const [joinName, setJoinName] = useState(
@@ -231,6 +233,8 @@ export default function RoomPage() {
   const phase = room ? getGamePhase(room.status, rounds) : null;
   const currentPlayer =
     players.find((player) => player.user_id === userId) ?? null;
+  const activePlayers = getActivePlayers(players);
+  const activePlayerIds = new Set(activePlayers.map((player) => player.id));
   const topicSetter = getTopicSetter(players, rounds);
   const currentRound = rounds.length ? rounds[rounds.length - 1] : null;
   const isHost = !!room && room.host_user_id === userId;
@@ -238,7 +242,11 @@ export default function RoomPage() {
   const isRoundSetter =
     !!currentPlayer && currentRound?.setter_player_id === currentPlayer.id;
   const currentRoundFlags = currentRound
-    ? flags.filter((flag) => flag.round_id === currentRound.id)
+    ? flags.filter(
+        (flag) =>
+          flag.round_id === currentRound.id &&
+          activePlayerIds.has(flag.player_id),
+      )
     : [];
   const readyPlayerIds = new Set(
     currentRoundFlags.map((flag) => flag.player_id),
@@ -271,7 +279,7 @@ export default function RoomPage() {
       ? `sanrentan.memo.${room.id}.${currentRound.id}.${currentPlayer.id}`
       : null;
   const allPlayersReady =
-    players.length > 0 && readyPlayerIds.size >= players.length;
+    activePlayers.length > 0 && readyPlayerIds.size >= activePlayers.length;
   const totalScores = getTotalScores(players, rounds, picks);
   const scoreboard = [...players].sort((a, b) => {
     const scoreDifference =
@@ -335,8 +343,49 @@ export default function RoomPage() {
     setActionBusy(false);
   }
 
+  async function deactivatePlayer(player: PlayerRow) {
+    if (!isHost || !room || player.user_id === userId || !player.is_active) {
+      return;
+    }
+    if (
+      !window.confirm(
+        `席${player.seat}の${player.name}さんをこのゲームから外しますか？過去の得点は残ります。`,
+      )
+    ) {
+      return;
+    }
+
+    setRemovingPlayerId(player.id);
+    setActionMessage("");
+    const { error } = await supabase.rpc("deactivate_room_player", {
+      target_player_id: player.id,
+    });
+    if (error) {
+      setActionMessage(
+        "参加者を不参加にできませんでした。部屋の状態を再読み込みしてください。",
+      );
+    } else {
+      await loadRoom();
+    }
+    setRemovingPlayerId(null);
+  }
+
+  async function reactivateSelf() {
+    setActionBusy(true);
+    setActionMessage("");
+    const { error } = await supabase.rpc("reactivate_room_player");
+    if (error) {
+      setActionMessage(
+        "参加状態を戻せませんでした。ホストに確認してください。",
+      );
+    } else {
+      await loadRoom();
+    }
+    setActionBusy(false);
+  }
+
   async function startGame() {
-    if (!room || !isHost || players.length < 2) return;
+    if (!room || !isHost || activePlayers.length < 2) return;
     if (isLobbyExpired(room.status, room.created_at)) {
       setActionMessage(
         "この待合室は開設から30分が経過したため、開始できません。",
@@ -424,7 +473,7 @@ export default function RoomPage() {
     if (
       !currentRound ||
       (!isHost && !isRoundSetter) ||
-      readyPlayerIds.size < players.length
+      readyPlayerIds.size < activePlayers.length
     )
       return;
     setActionBusy(true);
@@ -598,6 +647,22 @@ export default function RoomPage() {
                 </button>
               </form>
             </section>
+          ) : !currentPlayer.is_active ? (
+            <section className="join-room-panel inactive-player-panel">
+              <p className="home-kicker">PLAYER INACTIVE</p>
+              <h1>このゲームから外れています</h1>
+              <p className="room-subtitle">
+                同じセッションで戻る場合は、参加状態を戻してください。過去の得点は保持されています。
+              </p>
+              <button
+                className="button secondary"
+                type="button"
+                onClick={() => void reactivateSelf()}
+                disabled={actionBusy}
+              >
+                {actionBusy ? "更新中…" : "参加に戻る"}
+              </button>
+            </section>
           ) : phase === "lobby" ? (
             <section className="phase-panel lobby-panel">
               <p className="home-kicker">ROOM IS OPEN</p>
@@ -661,14 +726,50 @@ export default function RoomPage() {
                   <p className="room-subtitle">
                     未使用のお題か、過去に使ったお題を選べます。
                   </p>
-                  <button
-                    className="button primary random-topic-button"
-                    type="button"
-                    onClick={chooseRandomTopic}
-                    disabled={!availableTopics.length || actionBusy}
-                  >
-                    <span aria-hidden="true">⤨</span> ランダムで選ぶ
-                  </button>
+                  <div className="topic-action-toolbar">
+                    <button
+                      className="button primary random-topic-button"
+                      type="button"
+                      onClick={chooseRandomTopic}
+                      disabled={!availableTopics.length || actionBusy}
+                    >
+                      <span aria-hidden="true">⤨</span> ランダムで選ぶ
+                    </button>
+                    {usedTopics.length > 0 && (
+                      <button
+                        className="button secondary used-topic-toggle"
+                        type="button"
+                        aria-expanded={showUsedTopics}
+                        onClick={() => setShowUsedTopics((visible) => !visible)}
+                      >
+                        {showUsedTopics
+                          ? "過去のお題を閉じる"
+                          : `過去のお題（${usedTopics.length}）`}
+                      </button>
+                    )}
+                  </div>
+                  {showUsedTopics && usedTopics.length > 0 && (
+                    <div className="topic-choice-list used-topic-list">
+                      {usedTopics.map((topic) => (
+                        <button
+                          className="topic-choice used-topic-choice"
+                          type="button"
+                          key={`used-${topic.id}`}
+                          onClick={() => void chooseTopic(topic)}
+                          disabled={actionBusy}
+                        >
+                          <span className="topic-choice-number">再</span>
+                          <strong>{topic.title}</strong>
+                          <span
+                            className="topic-choice-arrow"
+                            aria-hidden="true"
+                          >
+                            ↗
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="topic-choice-list">
                     {availableTopics.map((topic, index) => (
                       <button
@@ -688,42 +789,6 @@ export default function RoomPage() {
                       </button>
                     ))}
                   </div>
-                  {usedTopics.length > 0 && (
-                    <>
-                      <button
-                        className="button secondary used-topic-toggle"
-                        type="button"
-                        aria-expanded={showUsedTopics}
-                        onClick={() => setShowUsedTopics((visible) => !visible)}
-                      >
-                        {showUsedTopics
-                          ? "過去のお題を閉じる"
-                          : `過去に使ったお題から選ぶ（${usedTopics.length}）`}
-                      </button>
-                      {showUsedTopics && (
-                        <div className="topic-choice-list used-topic-list">
-                          {usedTopics.map((topic) => (
-                            <button
-                              className="topic-choice used-topic-choice"
-                              type="button"
-                              key={`used-${topic.id}`}
-                              onClick={() => void chooseTopic(topic)}
-                              disabled={actionBusy}
-                            >
-                              <span className="topic-choice-number">再</span>
-                              <strong>{topic.title}</strong>
-                              <span
-                                className="topic-choice-arrow"
-                                aria-hidden="true"
-                              >
-                                ↗
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  )}
                   {!topics.length && (
                     <p className="empty-topics">お題を読み込んでいます…</p>
                   )}
@@ -843,11 +908,11 @@ export default function RoomPage() {
                 <div className="readiness-heading">
                   <strong>回答状況</strong>
                   <span>
-                    {readyPlayerIds.size} / {players.length}
+                    {readyPlayerIds.size} / {activePlayers.length}
                   </span>
                 </div>
                 <div className="readiness-list">
-                  {players.map((player) => (
+                  {activePlayers.map((player) => (
                     <span
                       className={`readiness-person${readyPlayerIds.has(player.id) ? " is-ready" : ""}`}
                       key={player.id}
@@ -860,18 +925,20 @@ export default function RoomPage() {
                   ))}
                 </div>
               </div>
-              {(isHost || isRoundSetter) && (
-                <button
-                  className={`button announce-button${allPlayersReady ? " ready" : ""}`}
-                  type="button"
-                  onClick={() => void revealResults()}
-                  disabled={!allPlayersReady || actionBusy}
-                >
-                  {readyPlayerIds.size < players.length
-                    ? "全員の回答を待っています"
-                    : "結果発表"}
-                </button>
-              )}
+              <button
+                className={`button announce-button${allPlayersReady && (isHost || isRoundSetter) ? " ready" : ""}`}
+                type="button"
+                onClick={() => void revealResults()}
+                disabled={
+                  !allPlayersReady || (!isHost && !isRoundSetter) || actionBusy
+                }
+              >
+                {!allPlayersReady
+                  ? "全員の回答を待っています"
+                  : isHost || isRoundSetter
+                    ? "結果発表"
+                    : "ホストまたは出題者が結果を発表します"}
+              </button>
             </section>
           ) : phase === "revealed" && currentRound ? (
             <section className="phase-panel result-panel">
@@ -946,6 +1013,12 @@ export default function RoomPage() {
                   出題者が次のラウンドを準備しています。
                 </p>
               )}
+              {memo.trim() && (
+                <aside className="revealed-memo" aria-label="自分用メモ">
+                  <span>このラウンドの自分用メモ</span>
+                  <p>{memo}</p>
+                </aside>
+              )}
             </section>
           ) : phase === "finished" ? (
             <section className="phase-panel final-panel">
@@ -978,7 +1051,9 @@ export default function RoomPage() {
           <section className="room-players-panel">
             <div className="side-heading">
               <h2>参加者</h2>
-              <span>{players.length}人</span>
+              <span>
+                {activePlayers.length} / {players.length}人
+              </span>
             </div>
             <ul className="room-player-list">
               {players.map((player) => (
@@ -993,10 +1068,28 @@ export default function RoomPage() {
                   {player.user_id === room.host_user_id && (
                     <span className="host-tag">HOST</span>
                   )}
+                  {!player.is_active && (
+                    <span className="inactive-player-tag">不参加</span>
+                  )}
                   {phase === "picking" &&
                     currentRound &&
+                    player.is_active &&
                     readyPlayerIds.has(player.id) && (
                       <span className="ready-dot" title="回答済み" />
+                    )}
+                  {isHost &&
+                    room.status === "playing" &&
+                    player.is_active &&
+                    player.user_id !== userId && (
+                      <button
+                        className="player-remove-button"
+                        type="button"
+                        onClick={() => void deactivatePlayer(player)}
+                        disabled={removingPlayerId === player.id}
+                        aria-label={`${player.name}さんを不参加にする`}
+                      >
+                        {removingPlayerId === player.id ? "…" : "外す"}
+                      </button>
                     )}
                 </li>
               ))}

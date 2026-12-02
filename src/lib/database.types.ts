@@ -55,6 +55,7 @@ export type Database = {
           user_id: string;
           name: string;
           seat: number;
+          is_active: boolean;
         },
         {
           id?: string;
@@ -62,6 +63,7 @@ export type Database = {
           user_id?: string;
           name: string;
           seat: number;
+          is_active?: boolean;
         }
       >;
       rounds: Table<
@@ -108,7 +110,16 @@ export type Database = {
       >;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      deactivate_room_player: {
+        Args: { target_player_id: string };
+        Returns: undefined;
+      };
+      reactivate_room_player: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

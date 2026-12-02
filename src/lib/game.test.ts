@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getActivePlayers,
   getGamePhase,
   getRoundScores,
   getTotalScores,
@@ -9,9 +10,9 @@ import {
 } from "./game";
 
 const players: PlayerRow[] = [
-  { id: "p1", user_id: "u1", name: "あお", seat: 1 },
-  { id: "p2", user_id: "u2", name: "あか", seat: 2 },
-  { id: "p3", user_id: "u3", name: "きいろ", seat: 3 },
+  { id: "p1", user_id: "u1", name: "あお", seat: 1, is_active: true },
+  { id: "p2", user_id: "u2", name: "あか", seat: 2, is_active: true },
+  { id: "p3", user_id: "u3", name: "きいろ", seat: 3, is_active: true },
 ];
 
 const firstRound: RoundRow = {
@@ -40,6 +41,21 @@ describe("game phase and score helpers", () => {
       status: "done" as const,
     };
     expect(getTopicSetter(players, [nextRound])?.id).toBe("p1");
+  });
+
+  it("skips inactive players when selecting the next setter", () => {
+    const allPlayers = [
+      players[0],
+      { ...players[1], is_active: false },
+      players[2],
+    ];
+    const activePlayers = getActivePlayers(allPlayers);
+    expect(activePlayers.map((player) => player.id)).toEqual(["p1", "p3"]);
+    expect(getTopicSetter(allPlayers, [firstRound])?.id).toBe("p3");
+    expect(
+      getTopicSetter(allPlayers, [{ ...firstRound, setter_player_id: "p2" }])
+        ?.id,
+    ).toBe("p3");
   });
 
   it("calculates round scores and totals only from closed rounds", () => {

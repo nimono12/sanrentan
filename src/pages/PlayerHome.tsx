@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import type { Tables } from "../lib/database.types";
 import {
   ensureAnonymousSession,
   getAnonymousSessionErrorMessage,
@@ -8,6 +9,11 @@ import {
 
 const NAME_KEY = "sanrentan.playerName";
 const ROOM_KEY = "sanrentan.lastRoomCode";
+
+type OpenRoom = Pick<Tables<"rooms">, "id" | "code" | "host_user_id"> & {
+  hostName: string;
+  playerCount: number;
+};
 
 function makeRoomCode() {
   const randomValue = new Uint32Array(1);
@@ -22,6 +28,9 @@ export default function PlayerHome() {
   const [userId, setUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [openRooms, setOpenRooms] = useState<OpenRoom[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(false);
+  const [joiningRoomCode, setJoiningRoomCode] = useState<string | null>(null);
   const lastRoomCode = localStorage.getItem(ROOM_KEY);
 
   useEffect(() => {
@@ -42,6 +51,77 @@ export default function PlayerHome() {
       active = false;
     };
   }, []);
+
+  const loadOpenRooms = useCallback(async () => {
+    if (!userId) return;
+    setRoomsLoading(true);
+    const { data: rooms, error: roomsError } = await supabase
+      .from("rooms")
+      .select("id, code, host_user_id")
+      .eq("status", "lobby")
+      .order("created_at", { ascending: false });
+
+    if (roomsError) {
+      setOpenRooms([]);
+      setRoomsLoading(false);
+      return;
+    }
+
+    if (!rooms?.length) {
+      setOpenRooms([]);
+      setRoomsLoading(false);
+      return;
+    }
+
+    const { data: players, error: playersError } = await supabase
+      .from("players")
+      .select("room_id, user_id, name")
+      .in("room_id", rooms.map((room) => room.id));
+
+    if (playersError) {
+      setOpenRooms([]);
+      setRoomsLoading(false);
+      return;
+    }
+
+    setOpenRooms(
+      rooms.map((room) => {
+        const roomPlayers = (players ?? []).filter(
+          (player) => player.room_id === room.id,
+        );
+        return {
+          ...room,
+          hostName:
+            roomPlayers.find((player) => player.user_id === room.host_user_id)
+              ?.name ?? "参加者",
+          playerCount: roomPlayers.length,
+        };
+      }),
+    );
+    setRoomsLoading(false);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    void loadOpenRooms();
+    const channel = supabase
+      .channel("open-lobby-list")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "rooms" },
+        () => void loadOpenRooms(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "players" },
+        () => void loadOpenRooms(),
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [loadOpenRooms, userId]);
 
   function rememberName() {
     const trimmedName = name.trim();
@@ -113,6 +193,17 @@ export default function PlayerHome() {
       setMessage("4桁の合言葉を入力してください。");
       return;
     }
+    localStorage.setItem(ROOM_KEY, roomCode);
+    navigate(`/room/${roomCode}`);
+  }
+
+  function joinOpenRoom(roomCode: string) {
+    if (!rememberName()) return;
+    if (!userId) {
+      setMessage("接続を準備しています。少し待ってからもう一度お試しください。");
+      return;
+    }
+    setJoiningRoomCode(roomCode);
     localStorage.setItem(ROOM_KEY, roomCode);
     navigate(`/room/${roomCode}`);
   }
@@ -218,6 +309,40 @@ export default function PlayerHome() {
             <p className="home-connect-note">接続しています…</p>
           )}
         </section>
+      </section>
+      <section className="open-rooms-section" aria-labelledby="open-rooms-title">
+        <div className="open-rooms-heading">
+          <div>
+            <p className="home-kicker">OPEN LOBBIES</p>
+            <h2 id="open-rooms-title">参加受付中の部屋</h2>
+          </div>
+          <span className="open-rooms-total">{openRooms.length} 部屋</span>
+        </div>
+        {roomsLoading && openRooms.length === 0 ? (
+          <p className="open-rooms-empty">部屋を確認しています…</p>
+        ) : openRooms.length === 0 ? (
+          <p className="open-rooms-empty">いま開いている部屋はありません。部屋を作って友だちを招待しましょう。</p>
+        ) : (
+          <div className="open-room-list">
+            {openRooms.map((openRoom) => (
+              <button
+                className="open-room-row"
+                type="button"
+                key={openRoom.id}
+                onClick={() => joinOpenRoom(openRoom.code)}
+                disabled={joiningRoomCode === openRoom.code}
+              >
+                <span className="open-room-avatar" aria-hidden="true">{openRoom.hostName.slice(0, 1)}</span>
+                <span className="open-room-details">
+                  <strong>{openRoom.hostName}さんが部屋を開いています</strong>
+                  <small>合言葉 {openRoom.code}</small>
+                </span>
+                <span className="open-room-count">{openRoom.playerCount}<small>人</small></span>
+                <span className="open-room-join">{joiningRoomCode === openRoom.code ? "移動中…" : "参加"}<span aria-hidden="true">→</span></span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
       <footer className="home-footer">
         <span>みんなの順位が、少しずつ見えてくる。</span>

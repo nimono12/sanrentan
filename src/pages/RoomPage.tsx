@@ -56,6 +56,8 @@ export default function RoomPage() {
     () => localStorage.getItem(NAME_KEY) ?? "",
   );
   const [rankingDraft, setRankingDraft] = useState<number[]>([]);
+  const [memo, setMemo] = useState("");
+  const [showUsedTopics, setShowUsedTopics] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
 
   useEffect(() => {
@@ -233,6 +235,22 @@ export default function RoomPage() {
     rounds.flatMap((round) => (round.odai_id ? [round.odai_id] : [])),
   );
   const availableTopics = topics.filter((topic) => !usedTopicIds.has(topic.id));
+  const usedTopics = [
+    ...new Map(
+      rounds
+        .filter((round) => round.odai_id)
+        .map((round) => [
+          round.odai_id!,
+          { id: round.odai_id!, title: round.title, options: round.options },
+        ]),
+    ).values(),
+  ];
+  const memoKey =
+    room && currentRound && currentPlayer
+      ? `sanrentan.memo.${room.id}.${currentRound.id}.${currentPlayer.id}`
+      : null;
+  const allPlayersReady =
+    players.length > 0 && readyPlayerIds.size >= players.length;
   const totalScores = getTotalScores(players, rounds, picks);
   const scoreboard = [...players].sort((a, b) => {
     const scoreDifference =
@@ -258,6 +276,10 @@ export default function RoomPage() {
   useEffect(() => {
     setRankingDraft(ownPick?.ranking ?? []);
   }, [currentRound?.id, ownPickKey]);
+
+  useEffect(() => {
+    setMemo(memoKey ? (localStorage.getItem(memoKey) ?? "") : "");
+  }, [memoKey]);
 
   async function handleJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -604,7 +626,7 @@ export default function RoomPage() {
                   <p className="home-kicker">SETTER'S CHOICE</p>
                   <h1>今日のお題を選んでください。</h1>
                   <p className="room-subtitle">
-                    この部屋でまだ使っていないお題から選べます。
+                    未使用のお題か、過去に使ったお題を選べます。
                   </p>
                   <button
                     className="button primary random-topic-button"
@@ -633,6 +655,42 @@ export default function RoomPage() {
                       </button>
                     ))}
                   </div>
+                  {usedTopics.length > 0 && (
+                    <>
+                      <button
+                        className="button secondary used-topic-toggle"
+                        type="button"
+                        aria-expanded={showUsedTopics}
+                        onClick={() => setShowUsedTopics((visible) => !visible)}
+                      >
+                        {showUsedTopics
+                          ? "過去のお題を閉じる"
+                          : `過去に使ったお題から選ぶ（${usedTopics.length}）`}
+                      </button>
+                      {showUsedTopics && (
+                        <div className="topic-choice-list used-topic-list">
+                          {usedTopics.map((topic) => (
+                            <button
+                              className="topic-choice used-topic-choice"
+                              type="button"
+                              key={`used-${topic.id}`}
+                              onClick={() => void chooseTopic(topic)}
+                              disabled={actionBusy}
+                            >
+                              <span className="topic-choice-number">再</span>
+                              <strong>{topic.title}</strong>
+                              <span
+                                className="topic-choice-arrow"
+                                aria-hidden="true"
+                              >
+                                ↗
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
                   {!topics.length && (
                     <p className="empty-topics">お題を読み込んでいます…</p>
                   )}
@@ -733,6 +791,21 @@ export default function RoomPage() {
                   {actionBusy ? "送信中…" : ownPick ? "決定を変更" : "決定"}
                 </button>
               </div>
+              <label className="pick-memo-field">
+                <span>自分用メモ</span>
+                <textarea
+                  value={memo}
+                  maxLength={500}
+                  rows={3}
+                  placeholder="予想の理由や気づいたことをメモ"
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setMemo(value);
+                    if (memoKey) localStorage.setItem(memoKey, value);
+                  }}
+                />
+                <small>この端末だけに保存され、他の人には見えません</small>
+              </label>
               <div className="readiness-panel">
                 <div className="readiness-heading">
                   <strong>回答状況</strong>
@@ -756,10 +829,10 @@ export default function RoomPage() {
               </div>
               {(isHost || isRoundSetter) && (
                 <button
-                  className="button announce-button"
+                  className={`button announce-button${allPlayersReady ? " ready" : ""}`}
                   type="button"
                   onClick={() => void revealResults()}
-                  disabled={readyPlayerIds.size < players.length || actionBusy}
+                  disabled={!allPlayersReady || actionBusy}
                 >
                   {readyPlayerIds.size < players.length
                     ? "全員の回答を待っています"

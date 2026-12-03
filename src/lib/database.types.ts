@@ -123,6 +123,10 @@ export type Database = {
         Args: { target_round_id: string };
         Returns: undefined;
       };
+      admin_delete_room_history: {
+        Args: { target_room_id: string };
+        Returns: undefined;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

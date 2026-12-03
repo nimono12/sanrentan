@@ -901,6 +901,190 @@ input:focus-visible {
   font-size: 0.78rem;
 }
 
+.history-admin-actions {
+  display: flex;
+  justify-content: end;
+  padding: 11px 16px;
+  background: #fbf8f6;
+  border-top: 1px solid #eee3de;
+}
+
+.history-admin-actions .button {
+  min-height: 36px;
+  font-size: 0.74rem;
+}
+
+.history-detail-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.history-detail-heading p:last-child {
+  margin: 9px 0 0;
+  color: #66776c;
+  font-size: 0.84rem;
+}
+
+.history-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
+}
+
+.history-detail-actions .button {
+  min-height: 40px;
+  font-size: 0.78rem;
+}
+
+.history-detail-rounds {
+  display: grid;
+  gap: 18px;
+}
+
+.history-detail-round {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #d6dfd5;
+  border-radius: 6px;
+}
+
+.history-detail-round > header {
+  padding: 16px 18px;
+  background: #193c32;
+  color: #f3f5ef;
+}
+
+.history-detail-round > header > span {
+  color: #efcf7a;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.history-detail-round > header h2 {
+  margin: 5px 0;
+  font-size: 1.08rem;
+  line-height: 1.5;
+}
+
+.history-detail-round > header p {
+  margin: 0;
+  color: #d3ddd5;
+  font-size: 0.76rem;
+}
+
+.history-answer-list {
+  padding: 0 18px;
+}
+
+.history-answer-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.65fr) minmax(0, 1.7fr) 100px;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e8ece7;
+}
+
+.history-answer-row:last-child {
+  border-bottom: 0;
+}
+
+.history-answer-player {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+
+.history-answer-player > span {
+  overflow: hidden;
+  color: #34483b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-answer-player small {
+  flex: none;
+  padding: 3px 5px;
+  color: #6d571d;
+  background: #f5ebc9;
+  border-radius: 3px;
+  font-size: 0.59rem;
+  font-weight: 800;
+}
+
+.history-answer-ranking {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-answer-ranking li {
+  display: grid;
+  grid-template-columns: 31px 21px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  min-height: 25px;
+}
+
+.history-answer-ranking li > span {
+  color: #8a7560;
+  font-size: 0.68rem;
+}
+
+.history-answer-ranking li > b {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  color: white;
+  background: #3c7257;
+  border-radius: 50%;
+  font-size: 0.64rem;
+}
+
+.history-answer-ranking li:nth-child(1) > b {
+  background: #b64e36;
+}
+
+.history-answer-ranking li:nth-child(2) > b {
+  background: #bc9135;
+}
+
+.history-answer-ranking li > strong {
+  color: #35493d;
+  font-size: 0.77rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.history-answer-score {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+
+.history-answer-score > span {
+  color: #718076;
+  font-size: 0.66rem;
+  text-align: right;
+}
+
+.history-answer-score > b {
+  color: #a44f37;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (max-width: 650px) {
   .home-header-links {
     gap: 13px;
@@ -931,6 +1115,43 @@ input:focus-visible {
 
   .history-game-heading {
     padding: 11px 14px;
+  }
+
+  .history-detail-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .history-detail-actions {
+    justify-content: start;
+  }
+
+  .history-answer-list {
+    padding: 0 13px;
+  }
+
+  .history-answer-row {
+    grid-template-columns: minmax(0, 1fr) 65px;
+    gap: 8px 10px;
+    padding: 12px 0;
+  }
+
+  .history-answer-player {
+    grid-column: 1;
+  }
+
+  .history-answer-ranking {
+    grid-column: 1;
+    padding-left: 31px;
+  }
+
+  .history-answer-score {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .history-admin-actions {
+    padding: 10px 12px;
   }
 }
 

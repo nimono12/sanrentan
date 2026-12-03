@@ -16,6 +16,8 @@ import {
   getActivePlayers,
   getGamePhase,
   getRoundScores,
+  getScoreBreakdown,
+  getSetterPick,
   getTotalScores,
   getTopicSetter,
   type PlayerRow,
@@ -59,6 +61,7 @@ export default function RoomPage() {
     () => localStorage.getItem(NAME_KEY) ?? "",
   );
   const [rankingDraft, setRankingDraft] = useState<number[]>([]);
+  const [isEditingPick, setIsEditingPick] = useState(false);
   const [memo, setMemo] = useState("");
   const [showUsedTopics, setShowUsedTopics] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
@@ -281,6 +284,7 @@ export default function RoomPage() {
   const allPlayersReady =
     activePlayers.length > 0 && readyPlayerIds.size >= activePlayers.length;
   const totalScores = getTotalScores(players, rounds, picks);
+  const scoreBreakdown = getScoreBreakdown(players, rounds, picks);
   const scoreboard = [...players].sort((a, b) => {
     const scoreDifference =
       (totalScores.get(b.id) ?? 0) - (totalScores.get(a.id) ?? 0);
@@ -303,8 +307,12 @@ export default function RoomPage() {
   }, [phase, isTopicSetter]);
 
   useEffect(() => {
-    setRankingDraft(ownPick?.ranking ?? []);
-  }, [currentRound?.id, ownPickKey]);
+    if (!isEditingPick) setRankingDraft(ownPick?.ranking ?? []);
+  }, [currentRound?.id, isEditingPick, ownPickKey]);
+
+  useEffect(() => {
+    setIsEditingPick(false);
+  }, [currentRound?.id]);
 
   useEffect(() => {
     setMemo(memoKey ? (localStorage.getItem(memoKey) ?? "") : "");
@@ -443,6 +451,28 @@ export default function RoomPage() {
     });
   }
 
+  async function beginPickChange() {
+    if (!currentRound || actionBusy) return;
+    setActionBusy(true);
+    setActionMessage("");
+    setIsEditingPick(true);
+    const { error } = await supabase.rpc("reset_own_pick", {
+      target_round_id: currentRound.id,
+    });
+    if (error) {
+      setIsEditingPick(false);
+      setActionMessage(
+        "回答状況をリセットできませんでした。もう一度お試しください。",
+      );
+    } else {
+      await loadRoom();
+      setActionMessage(
+        "回答状況を取り消しました。選び直して「決定」を押してください。",
+      );
+    }
+    setActionBusy(false);
+  }
+
   async function submitPick() {
     if (
       !room ||
@@ -465,6 +495,10 @@ export default function RoomPage() {
     );
     if (error)
       setActionMessage("決定を送信できませんでした。選択を確認してください。");
+    else {
+      setIsEditingPick(false);
+      setActionMessage("");
+    }
     await loadRoom();
     setActionBusy(false);
   }
@@ -556,14 +590,21 @@ export default function RoomPage() {
   const roundScores = currentRound
     ? getRoundScores(players, currentRound, picks)
     : [];
+  const setterPick = currentRound
+    ? getSetterPick(currentRound, picks)
+    : undefined;
   const resultRows = currentRound
     ? players.map((player) => ({
         player,
         score: roundScores.find((row) => row.playerId === player.id),
-        pick: picks.find(
-          (pick) =>
-            pick.round_id === currentRound.id && pick.player_id === player.id,
-        ),
+        pick:
+          player.id === currentRound.setter_player_id
+            ? setterPick
+            : picks.find(
+                (pick) =>
+                  pick.round_id === currentRound.id &&
+                  pick.player_id === player.id,
+              ),
       }))
     : [];
   const setter = currentRound
@@ -883,10 +924,22 @@ export default function RoomPage() {
                 <button
                   className="button primary"
                   type="button"
-                  onClick={() => void submitPick()}
-                  disabled={rankingDraft.length !== 3 || actionBusy}
+                  onClick={() =>
+                    ownPick && !isEditingPick
+                      ? void beginPickChange()
+                      : void submitPick()
+                  }
+                  disabled={
+                    (!ownPick && rankingDraft.length !== 3) || actionBusy
+                  }
                 >
-                  {actionBusy ? "送信中…" : ownPick ? "決定を変更" : "決定"}
+                  {actionBusy
+                    ? isEditingPick
+                      ? "回答を取り消し中…"
+                      : "送信中…"
+                    : ownPick && !isEditingPick
+                      ? "決定を変更"
+                      : "決定"}
                 </button>
               </div>
               <label className="pick-memo-field">
@@ -956,12 +1009,7 @@ export default function RoomPage() {
                   {setter?.name ?? "出題者"}さんのランキング
                 </span>
                 <RankingDisplay
-                  ranking={
-                    picks.find(
-                      (pick) =>
-                        pick.player_id === currentRound.setter_player_id,
-                    )?.ranking
-                  }
+                  ranking={setterPick?.ranking}
                   options={currentRound.options}
                 />
               </div>
@@ -1043,6 +1091,46 @@ export default function RoomPage() {
               <Link className="button secondary wide-button" to="/">
                 トップへ戻る
               </Link>
+              <section
+                className="score-breakdown-panel"
+                aria-labelledby="score-breakdown-title"
+              >
+                <div className="score-breakdown-heading">
+                  <p className="home-kicker">ROUND BY ROUND</p>
+                  <h2 id="score-breakdown-title">得点の内訳</h2>
+                </div>
+                {scoreBreakdown.length === 0 ? (
+                  <p className="score-breakdown-empty">
+                    公開済みラウンドの得点はありません。
+                  </p>
+                ) : (
+                  <div className="score-breakdown-list">
+                    {scoreBreakdown.map((round) => (
+                      <section
+                        className="score-breakdown-round"
+                        key={round.roundId}
+                      >
+                        <header>
+                          <span>
+                            ROUND {String(round.roundNumber).padStart(2, "0")}
+                          </span>
+                          <strong>{round.title}</strong>
+                          <small>出題者: {round.setterName}</small>
+                        </header>
+                        <ul>
+                          {round.scores.map((entry) => (
+                            <li key={entry.playerId}>
+                              <strong>{entry.playerName}</strong>
+                              <span>{entry.role}</span>
+                              <b>+{entry.points} pt</b>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </section>
             </section>
           ) : null}
         </section>

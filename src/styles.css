@@ -714,6 +714,226 @@ input:focus-visible {
   text-underline-offset: 4px;
 }
 
+.home-header-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.history-page {
+  min-height: 100vh;
+  background-color: #e9eee8;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 23px,
+    rgb(29 76 58 / 2.5%) 24px,
+    transparent 25px
+  );
+}
+
+.history-main {
+  width: min(100% - 48px, 920px);
+  margin: 0 auto;
+  padding: 46px 0 72px;
+}
+
+.history-heading {
+  margin-bottom: 28px;
+}
+
+.history-heading h1 {
+  margin: 0;
+  color: #193c32;
+  font-size: 2rem;
+}
+
+.history-heading p:last-child {
+  margin: 9px 0 0;
+  color: #66776c;
+  line-height: 1.65;
+}
+
+.history-empty {
+  padding: 26px 18px;
+  color: #68776d;
+  background: rgb(255 255 255 / 70%);
+  border: 1px solid #d6dfd5;
+  border-radius: 5px;
+  line-height: 1.6;
+}
+
+.history-games {
+  display: grid;
+  gap: 22px;
+}
+
+.history-game {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #d6dfd5;
+  border-radius: 6px;
+}
+
+.history-game-heading {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  background: #193c32;
+  color: #f3f5ef;
+}
+
+.history-game-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.history-game-heading span {
+  color: #efcf7a;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.history-game-heading strong {
+  color: #d3ddd5;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.history-room-link {
+  flex: none;
+  color: #f3f5ef;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.history-round-list {
+  margin: 0;
+  padding: 0 18px;
+  list-style: none;
+}
+
+.history-round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr);
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e6ebe5;
+}
+
+.history-round:last-child {
+  border-bottom: 0;
+}
+
+.history-round-title > span {
+  color: #a44f37;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.history-round-title h2 {
+  margin: 5px 0 8px;
+  color: #263d31;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.history-round-title small {
+  color: #768178;
+  font-size: 0.75rem;
+}
+
+.history-ranking {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-ranking li {
+  display: grid;
+  grid-template-columns: 35px 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  min-height: 31px;
+  color: #35493d;
+}
+
+.history-ranking li > span {
+  color: #8a7560;
+  font-size: 0.7rem;
+}
+
+.history-ranking li > b {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  color: white;
+  background: #3c7257;
+  border-radius: 50%;
+  font-size: 0.67rem;
+}
+
+.history-ranking li:nth-child(1) > b {
+  background: #b64e36;
+}
+
+.history-ranking li:nth-child(2) > b {
+  background: #bc9135;
+}
+
+.history-ranking li > strong {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.history-ranking-missing {
+  margin: 0;
+  color: #8b948d;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 650px) {
+  .home-header-links {
+    gap: 13px;
+  }
+
+  .home-header-links .home-admin-link {
+    font-size: 0.75rem;
+  }
+
+  .history-main {
+    width: min(100% - 32px, 500px);
+    padding: 30px 0 48px;
+  }
+
+  .history-heading h1 {
+    font-size: 1.65rem;
+  }
+
+  .history-round-list {
+    padding: 0 14px;
+  }
+
+  .history-round {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+    padding: 15px 0;
+  }
+
+  .history-game-heading {
+    padding: 11px 14px;
+  }
+}
+
 .home-main {
   display: grid;
   width: min(100% - 48px, 1060px);
@@ -2226,6 +2446,108 @@ input:focus-visible {
   background: #f5e5ad;
 }
 
+.score-breakdown-panel {
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid #dfe5de;
+  text-align: left;
+}
+
+.score-breakdown-heading .home-kicker {
+  margin-bottom: 5px;
+  font-size: 0.65rem;
+}
+
+.score-breakdown-heading h2 {
+  margin: 0;
+  color: #294337;
+  font-size: 1.08rem;
+}
+
+.score-breakdown-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.score-breakdown-round {
+  overflow: hidden;
+  border: 1px solid #dfe5de;
+  border-radius: 4px;
+}
+
+.score-breakdown-round > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f0f4ef;
+}
+
+.score-breakdown-round > header > span {
+  color: #a44f37;
+  font-size: 0.65rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.score-breakdown-round > header > strong {
+  overflow: hidden;
+  color: #2b4135;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score-breakdown-round > header > small {
+  color: #69786d;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.score-breakdown-round ul {
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+}
+
+.score-breakdown-round li {
+  display: grid;
+  min-height: 38px;
+  grid-template-columns: minmax(0, 1fr) minmax(70px, auto) 54px;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid #edf0ec;
+}
+
+.score-breakdown-round li > strong {
+  overflow: hidden;
+  color: #34483b;
+  font-size: 0.77rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score-breakdown-round li > span {
+  color: #718076;
+  font-size: 0.68rem;
+}
+
+.score-breakdown-round li > b {
+  color: #a44f37;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.score-breakdown-empty {
+  margin: 12px 0 0;
+  color: #758178;
+  font-size: 0.8rem;
+}
+
 @media (max-width: 850px) {
   .home-main {
     grid-template-columns: minmax(0, 1fr) minmax(290px, 350px);
@@ -2523,6 +2845,20 @@ input:focus-visible {
   .winner-tag {
     padding: 3px 4px;
     font-size: 0.53rem;
+  }
+
+  .score-breakdown-round > header {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .score-breakdown-round > header > small {
+    grid-column: 2;
+  }
+
+  .score-breakdown-round li {
+    grid-template-columns: minmax(0, 1fr) minmax(58px, auto) 48px;
+    gap: 6px;
   }
 }
 

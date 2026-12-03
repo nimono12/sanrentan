@@ -188,3 +188,39 @@ $$;
 
 revoke all on function public.reactivate_room_player() from public, anon;
 grant execute on function public.reactivate_room_player() to authenticated;
+
+create or replace function public.reset_own_pick(target_round_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  target_player_id uuid;
+begin
+  select p.id
+  into target_player_id
+  from public.players p
+  join public.rounds r on r.room_id = p.room_id
+  where r.id = target_round_id
+    and r.status = 'picking'
+    and p.user_id = auth.uid()
+    and p.is_active;
+
+  if target_player_id is null then
+    raise exception 'Active pick in a picking round not found';
+  end if;
+
+  delete from public.picks
+  where round_id = target_round_id
+    and player_id = target_player_id
+    and user_id = auth.uid();
+
+  delete from public.pick_flags
+  where round_id = target_round_id
+    and player_id = target_player_id;
+end;
+$$;
+
+revoke all on function public.reset_own_pick(uuid) from public, anon;
+grant execute on function public.reset_own_pick(uuid) to authenticated;

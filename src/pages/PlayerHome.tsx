@@ -239,9 +239,14 @@ export default function PlayerHome() {
           <span className="home-brand-mark">三</span>
           <span>サンレンタン</span>
         </Link>
-        <Link className="home-admin-link" to="/admin">
-          管理者
-        </Link>
+        <nav className="home-header-links" aria-label="メニュー">
+          <Link className="home-admin-link" to="/history">
+            プレイ履歴
+          </Link>
+          <Link className="home-admin-link" to="/admin">
+            管理者
+          </Link>
+        </nav>
       </header>
 
       <section className="home-main" aria-labelledby="home-title">

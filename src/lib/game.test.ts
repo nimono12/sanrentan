@@ -3,6 +3,8 @@ import {
   getActivePlayers,
   getGamePhase,
   getRoundScores,
+  getScoreBreakdown,
+  getSetterPick,
   getTotalScores,
   getTopicSetter,
   type PlayerRow,
@@ -84,5 +86,60 @@ describe("game phase and score helpers", () => {
         picks,
       ).values(),
     ]).toEqual([0, 0, 0]);
+  });
+
+  it("uses the setter's pick from the current round as the canonical answer", () => {
+    const picks = [
+      { round_id: "old", player_id: "p1", ranking: [6, 5, 4] },
+      { round_id: "r1", player_id: "p2", ranking: [2, 0, 1] },
+      { round_id: "r1", player_id: "p1", ranking: [3, 4, 5] },
+    ];
+
+    expect(getSetterPick(firstRound, picks)).toEqual({
+      round_id: "r1",
+      player_id: "p1",
+      ranking: [3, 4, 5],
+    });
+  });
+
+  it("attributes each closed-round score to that round's setter", () => {
+    const picks = [
+      { round_id: "r1", player_id: "p1", ranking: [0, 1, 2] },
+      { round_id: "r1", player_id: "p2", ranking: [2, 0, 1] },
+      { round_id: "r1", player_id: "p3", ranking: [0, 4, 5] },
+    ];
+
+    expect(getScoreBreakdown(players, [firstRound], picks)).toEqual([
+      {
+        roundId: "r1",
+        roundNumber: 1,
+        title: "お題",
+        setterPlayerId: "p1",
+        setterName: "あお",
+        scores: [
+          {
+            playerId: "p1",
+            playerName: "あお",
+            role: "出題者",
+            points: 0,
+            hasPick: true,
+          },
+          {
+            playerId: "p2",
+            playerName: "あか",
+            role: "サンレンプク",
+            points: 4,
+            hasPick: true,
+          },
+          {
+            playerId: "p3",
+            playerName: "きいろ",
+            role: "タン",
+            points: 1,
+            hasPick: true,
+          },
+        ],
+      },
+    ]);
   });
 });

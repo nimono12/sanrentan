@@ -21,6 +21,16 @@ export type PickRow = Pick<
   "round_id" | "player_id" | "ranking"
 >;
 
+export function getSetterPick(
+  round: RoundRow,
+  picks: readonly PickRow[],
+): PickRow | undefined {
+  return picks.find(
+    (pick) =>
+      pick.round_id === round.id && pick.player_id === round.setter_player_id,
+  );
+}
+
 export function getActivePlayers(players: readonly PlayerRow[]) {
   return players.filter((player) => player.is_active);
 }
@@ -132,4 +142,47 @@ export function getTotalScores(
   }
 
   return totals;
+}
+
+export type RoundScoreBreakdown = {
+  roundId: string;
+  roundNumber: number;
+  title: string;
+  setterPlayerId: string;
+  setterName: string;
+  scores: Array<ScoreRow & { playerName: string }>;
+};
+
+export function getScoreBreakdown(
+  players: readonly PlayerRow[],
+  rounds: readonly RoundRow[],
+  picks: readonly PickRow[],
+): RoundScoreBreakdown[] {
+  const playerById = new Map(players.map((player) => [player.id, player]));
+
+  return [...rounds]
+    .filter((round) => round.status !== "picking")
+    .sort((left, right) => left.number - right.number)
+    .flatMap((round) => {
+      const setter = playerById.get(round.setter_player_id);
+      if (!setter) return [];
+
+      const scores = getRoundScores(players, round, picks).map((score) => ({
+        ...score,
+        playerName:
+          playerById.get(score.playerId)?.name ?? "退室したプレイヤー",
+      }));
+      if (scores.length === 0) return [];
+
+      return [
+        {
+          roundId: round.id,
+          roundNumber: round.number,
+          title: round.title,
+          setterPlayerId: setter.id,
+          setterName: setter.name,
+          scores,
+        },
+      ];
+    });
 }

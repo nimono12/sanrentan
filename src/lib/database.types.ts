@@ -119,6 +119,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: undefined;
       };
+      reset_own_pick: {
+        Args: { target_round_id: string };
+        Returns: undefined;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

@@ -1,6 +1,27 @@
 alter table public.players
 add column if not exists is_active boolean not null default true;
 
+alter table public.pick_flags
+add column if not exists submitted boolean not null default true;
+
+create or replace function public.create_pick_flag()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.pick_flags (round_id, player_id, room_id, submitted)
+  select new.round_id, new.player_id, r.room_id, true
+  from public.rounds r
+  where r.id = new.round_id
+  on conflict (round_id, player_id)
+  do update set submitted = true;
+
+  return new;
+end;
+$$;
+
 create or replace function public.is_room_player(target_room_id uuid)
 returns boolean
 language sql
@@ -137,7 +158,8 @@ begin
     where round_id = active_round_id
       and player_id in (target_player_id, host_player_id);
 
-    delete from public.pick_flags
+    update public.pick_flags
+    set submitted = false
     where round_id = active_round_id
       and player_id in (target_player_id, host_player_id);
   elsif exists (
@@ -151,7 +173,8 @@ begin
       and r.status = 'picking'
       and p.player_id = target_player_id;
 
-    delete from public.pick_flags pf
+    update public.pick_flags pf
+    set submitted = false
     where pf.player_id = target_player_id
       and pf.room_id = target_room_id
       and pf.round_id in (
@@ -216,7 +239,8 @@ begin
     and player_id = target_player_id
     and user_id = auth.uid();
 
-  delete from public.pick_flags
+  update public.pick_flags
+  set submitted = false
   where round_id = target_round_id
     and player_id = target_player_id;
 end;

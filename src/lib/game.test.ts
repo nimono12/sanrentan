@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getActivePlayers,
   getGamePhase,
+  getPlayerScoreBreakdown,
   getRoundScores,
   getScoreBreakdown,
   getSetterPick,
@@ -137,6 +138,79 @@ describe("game phase and score helpers", () => {
             role: "タン",
             points: 1,
             hasPick: true,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("groups only earned points under each player with matching round setters", () => {
+    const secondRound: RoundRow = {
+      ...firstRound,
+      id: "r2",
+      number: 2,
+      setter_player_id: "p3",
+      status: "done",
+      title: "二つ目のお題",
+    };
+    const picks = [
+      { round_id: "r1", player_id: "p1", ranking: [0, 1, 2] },
+      { round_id: "r1", player_id: "p2", ranking: [2, 0, 1] },
+      { round_id: "r1", player_id: "p3", ranking: [0, 4, 5] },
+      { round_id: "r2", player_id: "p1", ranking: [0, 1, 2] },
+      { round_id: "r2", player_id: "p2", ranking: [0, 1, 5] },
+      { round_id: "r2", player_id: "p3", ranking: [0, 1, 2] },
+    ];
+
+    expect(
+      getPlayerScoreBreakdown(players, [firstRound, secondRound], picks),
+    ).toEqual([
+      {
+        playerId: "p2",
+        playerName: "あか",
+        totalPoints: 7,
+        rounds: [
+          {
+            roundId: "r1",
+            roundNumber: 1,
+            title: "お題",
+            setterName: "あお",
+            points: 4,
+          },
+          {
+            roundId: "r2",
+            roundNumber: 2,
+            title: "二つ目のお題",
+            setterName: "きいろ",
+            points: 3,
+          },
+        ],
+      },
+      {
+        playerId: "p1",
+        playerName: "あお",
+        totalPoints: 6,
+        rounds: [
+          {
+            roundId: "r2",
+            roundNumber: 2,
+            title: "二つ目のお題",
+            setterName: "きいろ",
+            points: 6,
+          },
+        ],
+      },
+      {
+        playerId: "p3",
+        playerName: "きいろ",
+        totalPoints: 1,
+        rounds: [
+          {
+            roundId: "r1",
+            roundNumber: 1,
+            title: "お題",
+            setterName: "あお",
+            points: 1,
           },
         ],
       },

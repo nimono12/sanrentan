@@ -105,8 +105,18 @@ export type Database = {
         }
       >;
       pick_flags: Table<
-        { round_id: string; player_id: string; room_id: string },
-        { round_id: string; player_id: string; room_id: string }
+        {
+          round_id: string;
+          player_id: string;
+          room_id: string;
+          submitted: boolean;
+        },
+        {
+          round_id: string;
+          player_id: string;
+          room_id: string;
+          submitted?: boolean;
+        }
       >;
     };
     Views: Record<string, never>;

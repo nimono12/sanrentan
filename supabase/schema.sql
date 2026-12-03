@@ -71,6 +71,7 @@ create table public.pick_flags (
   round_id uuid not null references public.rounds (id) on delete cascade,
   player_id uuid not null references public.players (id) on delete cascade,
   room_id uuid not null references public.rooms (id) on delete cascade,
+  submitted boolean not null default true,
   primary key (round_id, player_id)
 );
 
@@ -140,7 +141,8 @@ begin
   select new.round_id, new.player_id, r.room_id
   from public.rounds r
   where r.id = new.round_id
-  on conflict (round_id, player_id) do nothing;
+  on conflict (round_id, player_id)
+  do update set submitted = true;
 
   return new;
 end;
@@ -372,7 +374,8 @@ begin
     where round_id = active_round_id
       and player_id in (target_player_id, host_player_id);
 
-    delete from public.pick_flags
+    update public.pick_flags
+    set submitted = false
     where round_id = active_round_id
       and player_id in (target_player_id, host_player_id);
   elsif exists (
@@ -386,7 +389,8 @@ begin
       and r.status = 'picking'
       and p.player_id = target_player_id;
 
-    delete from public.pick_flags pf
+    update public.pick_flags pf
+    set submitted = false
     where pf.player_id = target_player_id
       and pf.room_id = target_room_id
       and pf.round_id in (
@@ -451,7 +455,8 @@ begin
     and player_id = target_player_id
     and user_id = auth.uid();
 
-  delete from public.pick_flags
+  update public.pick_flags
+  set submitted = false
   where round_id = target_round_id
     and player_id = target_player_id;
 end;

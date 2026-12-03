@@ -15,8 +15,8 @@ import type { Tables } from "../lib/database.types";
 import {
   getActivePlayers,
   getGamePhase,
+  getPlayerScoreBreakdown,
   getRoundScores,
-  getScoreBreakdown,
   getSetterPick,
   getTotalScores,
   getTopicSetter,
@@ -33,6 +33,17 @@ type GamePick = Pick<Tables<"picks">, "round_id" | "player_id" | "ranking">;
 const NAME_KEY = "sanrentan.playerName";
 const ROOM_KEY = "sanrentan.lastRoomCode";
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G"];
+const ROLE_CLASS: Record<string, string> = {
+  サンレンタン: "role-sanrentan",
+  サンレンプク: "role-sanrenpuku",
+  ニレンタン: "role-nirentan",
+  プクプク: "role-pukupuku",
+  タン: "role-tan",
+  ハズレ: "role-miss",
+  出題者: "role-setter",
+  未提出: "role-pending",
+  未参加: "role-pending",
+};
 
 function randomTopic<T>(items: readonly T[]): T | null {
   if (items.length === 0) return null;
@@ -248,6 +259,7 @@ export default function RoomPage() {
     ? flags.filter(
         (flag) =>
           flag.round_id === currentRound.id &&
+          flag.submitted &&
           activePlayerIds.has(flag.player_id),
       )
     : [];
@@ -284,7 +296,7 @@ export default function RoomPage() {
   const allPlayersReady =
     activePlayers.length > 0 && readyPlayerIds.size >= activePlayers.length;
   const totalScores = getTotalScores(players, rounds, picks);
-  const scoreBreakdown = getScoreBreakdown(players, rounds, picks);
+  const playerScoreBreakdown = getPlayerScoreBreakdown(players, rounds, picks);
   const scoreboard = [...players].sort((a, b) => {
     const scoreDifference =
       (totalScores.get(b.id) ?? 0) - (totalScores.get(a.id) ?? 0);
@@ -1040,7 +1052,11 @@ export default function RoomPage() {
                       )}
                     </div>
                     <div className="result-score">
-                      <span>{score?.role ?? "未参加"}</span>
+                      <span
+                        className={`result-role ${ROLE_CLASS[score?.role ?? "未参加"] ?? "role-pending"}`}
+                      >
+                        {score?.role ?? "未参加"}
+                      </span>
                       <strong>+{score?.points ?? 0}</strong>
                     </div>
                   </article>
@@ -1099,33 +1115,40 @@ export default function RoomPage() {
                   <p className="home-kicker">ROUND BY ROUND</p>
                   <h2 id="score-breakdown-title">得点の内訳</h2>
                 </div>
-                {scoreBreakdown.length === 0 ? (
+                {playerScoreBreakdown.length === 0 ? (
                   <p className="score-breakdown-empty">
                     公開済みラウンドの得点はありません。
                   </p>
                 ) : (
                   <div className="score-breakdown-list">
-                    {scoreBreakdown.map((round) => (
+                    {playerScoreBreakdown.map((player) => (
                       <section
-                        className="score-breakdown-round"
-                        key={round.roundId}
+                        className="score-breakdown-player"
+                        key={player.playerId}
                       >
-                        <header>
-                          <span>
-                            ROUND {String(round.roundNumber).padStart(2, "0")}
-                          </span>
-                          <strong>{round.title}</strong>
-                          <small>出題者: {round.setterName}</small>
+                        <header className="score-breakdown-player-heading">
+                          <strong>{player.playerName}</strong>
+                          <b>
+                            {player.totalPoints}
+                            <small> pt</small>
+                          </b>
                         </header>
-                        <ul>
-                          {round.scores.map((entry) => (
-                            <li key={entry.playerId}>
-                              <strong>{entry.playerName}</strong>
-                              <span>{entry.role}</span>
-                              <b>+{entry.points} pt</b>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="score-breakdown-player-details">
+                          <span>内訳</span>
+                          {player.rounds.length === 0 ? (
+                            <p>獲得ポイントなし</p>
+                          ) : (
+                            <ul>
+                              {player.rounds.map((entry) => (
+                                <li key={`${player.playerId}:${entry.roundId}`}>
+                                  <span>{entry.setterName}さん出題時</span>
+                                  <small>{entry.title}</small>
+                                  <b>→ {entry.points} pt</b>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
                       </section>
                     ))}
                   </div>

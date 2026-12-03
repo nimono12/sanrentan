@@ -186,3 +186,62 @@ export function getScoreBreakdown(
       ];
     });
 }
+
+export type PlayerScoreBreakdown = {
+  playerId: string;
+  playerName: string;
+  totalPoints: number;
+  rounds: Array<{
+    roundId: string;
+    roundNumber: number;
+    title: string;
+    setterName: string;
+    points: number;
+  }>;
+};
+
+export function getPlayerScoreBreakdown(
+  players: readonly PlayerRow[],
+  rounds: readonly RoundRow[],
+  picks: readonly PickRow[],
+): PlayerScoreBreakdown[] {
+  const playerById = new Map(players.map((player) => [player.id, player]));
+  const breakdowns = new Map<string, PlayerScoreBreakdown>(
+    players.map((player) => [
+      player.id,
+      {
+        playerId: player.id,
+        playerName: player.name,
+        totalPoints: 0,
+        rounds: [],
+      },
+    ]),
+  );
+
+  for (const round of rounds) {
+    if (round.status === "picking") continue;
+    const setter = playerById.get(round.setter_player_id);
+    if (!setter) continue;
+
+    for (const score of getRoundScores(players, round, picks)) {
+      if (score.points <= 0) continue;
+      const breakdown = breakdowns.get(score.playerId);
+      if (!breakdown) continue;
+      breakdown.totalPoints += score.points;
+      breakdown.rounds.push({
+        roundId: round.id,
+        roundNumber: round.number,
+        title: round.title,
+        setterName: setter.name,
+        points: score.points,
+      });
+    }
+  }
+
+  return [...breakdowns.values()].sort(
+    (left, right) =>
+      right.totalPoints - left.totalPoints ||
+      players.findIndex((player) => player.id === left.playerId) -
+        players.findIndex((player) => player.id === right.playerId),
+  );
+}

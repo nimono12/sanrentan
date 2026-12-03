@@ -2412,6 +2412,54 @@ input:focus-visible {
   text-align: right;
 }
 
+.result-score .result-role {
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.result-role.role-sanrentan {
+  color: #fff;
+  background: #a63d2b;
+}
+
+.result-role.role-sanrenpuku {
+  color: #fff;
+  background: #28614e;
+}
+
+.result-role.role-nirentan {
+  color: #fff;
+  background: #356b78;
+}
+
+.result-role.role-pukupuku {
+  color: #503c12;
+  background: #f0d47a;
+}
+
+.result-role.role-tan {
+  color: #fff;
+  background: #8b5a37;
+}
+
+.result-role.role-miss {
+  color: #725145;
+  background: #f1e4dc;
+  border-color: #e2c9bc;
+}
+
+.result-role.role-setter,
+.result-role.role-pending {
+  color: #56665b;
+  background: #edf0ec;
+  border-color: #dce3db;
+}
+
 .result-score strong {
   color: #a74b34;
   font-size: 1.16rem;
@@ -2687,79 +2735,92 @@ input:focus-visible {
 
 .score-breakdown-list {
   display: grid;
-  gap: 12px;
+  gap: 9px;
   margin-top: 15px;
 }
 
-.score-breakdown-round {
-  overflow: hidden;
+.score-breakdown-player {
+  padding: 13px 15px;
+  background: #fff;
   border: 1px solid #dfe5de;
   border-radius: 4px;
 }
 
-.score-breakdown-round > header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+.score-breakdown-player-heading {
+  display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 10px 12px;
-  background: #f0f4ef;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #edf0ec;
 }
 
-.score-breakdown-round > header > span {
-  color: #a44f37;
-  font-size: 0.65rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.score-breakdown-round > header > strong {
-  overflow: hidden;
+.score-breakdown-player-heading > strong {
   color: #2b4135;
-  font-size: 0.78rem;
-  text-overflow: ellipsis;
+  font-size: 0.92rem;
+}
+
+.score-breakdown-player-heading > b {
+  color: #a44f37;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.score-breakdown-round > header > small {
-  color: #69786d;
-  font-size: 0.68rem;
-  white-space: nowrap;
-}
-
-.score-breakdown-round ul {
-  margin: 0;
-  padding: 0 12px;
-  list-style: none;
-}
-
-.score-breakdown-round li {
-  display: grid;
-  min-height: 38px;
-  grid-template-columns: minmax(0, 1fr) minmax(70px, auto) 54px;
-  align-items: center;
-  gap: 9px;
-  border-top: 1px solid #edf0ec;
-}
-
-.score-breakdown-round li > strong {
-  overflow: hidden;
-  color: #34483b;
-  font-size: 0.77rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.score-breakdown-round li > span {
+.score-breakdown-player-heading > b small {
   color: #718076;
   font-size: 0.68rem;
 }
 
-.score-breakdown-round li > b {
-  color: #a44f37;
+.score-breakdown-player-details {
+  padding-top: 8px;
+}
+
+.score-breakdown-player-details > span {
+  color: #879188;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.score-breakdown-player-details > p {
+  margin: 7px 0 0;
+  color: #879188;
   font-size: 0.75rem;
+}
+
+.score-breakdown-player-details ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score-breakdown-player-details li {
+  display: grid;
+  min-height: 34px;
+  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-breakdown-player-details li > span {
+  color: #405347;
+  font-size: 0.76rem;
+}
+
+.score-breakdown-player-details li > small {
+  overflow: hidden;
+  color: #758178;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score-breakdown-player-details li > b {
+  color: #a44f37;
+  font-size: 0.77rem;
   font-variant-numeric: tabular-nums;
-  text-align: right;
   white-space: nowrap;
 }
 
@@ -3068,17 +3129,12 @@ input:focus-visible {
     font-size: 0.53rem;
   }
 
-  .score-breakdown-round > header {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 4px 8px;
+  .score-breakdown-player {
+    padding: 12px;
   }
 
-  .score-breakdown-round > header > small {
-    grid-column: 2;
-  }
-
-  .score-breakdown-round li {
-    grid-template-columns: minmax(0, 1fr) minmax(58px, auto) 48px;
+  .score-breakdown-player-details li {
+    grid-template-columns: minmax(92px, 0.8fr) minmax(0, 1fr) auto;
     gap: 6px;
   }
 }
